@@ -1,0 +1,92 @@
+## Code For Colck Divider Module
+module Clock_divider_100MHz_to_1Hz(
+    output reg Clock_1Hz,    
+    input  Clock_100MHz, Clear_n
+);
+    reg [25:0] count_50000000;
+
+    always @(posedge Clock_100MHz or negedge Clear_n) begin
+        if (!Clear_n) begin
+            count_50000000 <= 0;
+            Clock_1Hz <= 0;
+        end         
+        else if (count_50000000 == 49999999) begin
+            count_50000000 <= 0;
+            Clock_1Hz <= ~Clock_1Hz;                                
+        end else begin
+            count_50000000 <= count_50000000 + 1; 
+        end
+    end
+endmodule
+## Code For Counter Module
+orrected JK assignments
+    assign j0 = 1'b1;
+    assign k0 = 1'b1;
+
+    assign j1 = q[0];
+    assign k1 = q[0];
+
+    assign j2 = q[1] & q[0];
+    assign k2 = q[1] & q[0];
+
+    always @(posedge clk or negedge reset_n) begin
+        if (!reset_n || reset_bcd) begin
+            q <= 4'b0000;
+        end else begin
+            // JK Flip-Flop behavior
+            q[0] <= j0 ^ q[0];  // T flip-flop
+            q[1] <= (j1 & ~q[1]) | (~k1 & q[1]);
+            q[2] <= (j2 & ~q[2]) | (~k2 & q[2]);
+            q[3] <= 1'b0; // Unused, hold at 0
+        end
+    end
+endmodule
+## Code for top level module
+module top_module(
+    input clk_100MHz,
+    input rst_n,
+    output [3:0] q
+);
+    wire clk_1Hz;
+
+    // Instantiate clock divider
+    Clock_divider_100MHz_to_1Hz divider_inst(
+        .Clock_1Hz(clk_1Hz),
+        .Clock_100MHz(clk_100MHz),
+        .Clear_n(rst_n)
+    );
+
+    // Instantiate BCD counter
+    counter_b counter_inst(
+        .clk(clk_1Hz),
+        .reset_n(rst_n),
+        .q(q)
+    );
+endmodule
+## Code For Test Bench
+module top_module_tb();
+
+    reg clk_100MHz_tb;
+    reg rst_n_tb;
+    wire [3:0] q_tb;
+
+    // Instantiate DUT
+    top_module dut (
+        .clk_100MHz(clk_100MHz_tb),
+        .rst_n(rst_n_tb),
+        .q(q_tb)
+    );
+
+    // 100MHz clock (10ns period)
+    initial clk_100MHz_tb = 0;
+    always #5 clk_100MHz_tb = ~clk_100MHz_tb;
+
+    initial begin
+        // Initialize reset
+        rst_n_tb = 0;
+        #100 rst_n_tb = 1;
+
+        // Run simulation long enough to observe output
+        #1200000000 $finish;  // 1.2s simulation time
+    end
+endmodule
