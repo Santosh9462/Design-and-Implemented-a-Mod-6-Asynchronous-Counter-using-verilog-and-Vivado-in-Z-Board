@@ -1,0 +1,1 @@
+# Design-and-Implemented-a-Mod-6-Asynchronous-Counter-using-verilog-and-Vivado-in-Z-Board
